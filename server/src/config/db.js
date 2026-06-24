@@ -1,8 +1,18 @@
 const mongoose = require("mongoose");
-const { MONGODB_URI } = require("./env");
 
 async function connectDb() {
-  await mongoose.connect(MONGODB_URI);
+  try {
+    if (!process.env.MONGODB_URI) {
+      throw new Error("MONGODB_URI is missing in .env");
+    }
+
+    await mongoose.connect(process.env.MONGODB_URI);
+
+    console.log("✅ MongoDB connected");
+  } catch (err) {
+    console.error("❌ DB connection failed:", err.message);
+    process.exit(1);
+  }
 }
 
 module.exports = { connectDb };

@@ -1,163 +1,148 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { motion } from "framer-motion";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
-import TypingTracker from "../components/TypingTracker";
-import VoiceInsights from "../components/VoiceInsights";
-import IntelligencePanel from "../components/IntelligencePanel";
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const [content, setContent] = useState("");
-  const [moodTag, setMoodTag] = useState("neutral");
-  const [dashboard, setDashboard] = useState({ moodTimeline: [], typingTimeline: [], stats: {} });
-  const [reports, setReports] = useState([]);
-  const [predictions, setPredictions] = useState([]);
-  const [status, setStatus] = useState("");
-  const [personalitySummary, setPersonalitySummary] = useState("");
 
-  const [
-  dashboardRes,
-  reportsRes,
-  predictionsRes,
-  personalityRes,
-] = await Promise.all([
-  api.get("/analytics/dashboard"),
-  api.get("/intelligence/reports"),
-  api.get("/intelligence/predictions"),
-  api.get("/personality"),
-]);
-    setDashboard(dashboardRes.data);
-    setReports(reportsRes.data);
-    setPredictions(predictionsRes.data);
-    setPersonalitySummary(
-  personalityRes.data.summary || "No personality analysis available."
-);
-  };
+  const [dashboard, setDashboard] = useState(null);
+  const [aiState, setAiState] = useState(0);
+
+  const aiMessages = [
+    "Initializing neural system...",
+    "Scanning behavioral memory...",
+    "Mapping emotional patterns...",
+    "Building identity graph...",
+    "Simulating digital twin...",
+    "Running career prediction engine...",
+  ];
 
   useEffect(() => {
-    loadDashboard().catch(() => setStatus("Unable to load analytics yet."));
+    loadDashboard();
+
+    const interval = setInterval(() => {
+      setAiState((p) => (p + 1) % aiMessages.length);
+    }, 1200);
+
+    return () => clearInterval(interval);
   }, []);
 
-  const submitJournal = async (event) => {
-    event.preventDefault();
-    setStatus("");
-    await api.post("/journals", { content, moodTag });
-    setContent("");
-    setStatus("Reflection saved with behavioral analysis.");
-    await loadDashboard();
+  const loadDashboard = async () => {
+    try {
+      const res = await api.get("/analytics/dashboard");
+      setDashboard(res.data);
+    } catch (err) {
+      console.log(err);
+    }
   };
+
+  if (!dashboard) {
+    return (
+      <div className="page page-center">
+        <motion.div
+          className="glass-card loading-pulse"
+          animate={{ scale: [0.98, 1, 0.98] }}
+          transition={{ repeat: Infinity, duration: 1.5 }}
+        >
+          🧠 AI SYSTEM STARTING...
+          <div className="subtle">{aiMessages[aiState]}</div>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="page">
-      <header className="topbar">
+
+      {/* BACKGROUND */}
+      <div className="bg-orbs">
+        <div className="orb orb1" />
+        <div className="orb orb2" />
+        <div className="orb orb3" />
+      </div>
+
+      {/* TOP BAR */}
+      <motion.div className="topbar">
         <div>
-          <p className="badge">Digital Personality Mirror</p>
+          <p className="badge">AI OPERATING SYSTEM</p>
           <h2>Welcome, {user?.name}</h2>
         </div>
-        <div className="row">
-          <button className="btn" onClick={() => navigate("/")}>
-            Home
-          </button>
-          <button
-            className="btn"
-            onClick={() => {
-              logout();
-              navigate("/login");
-            }}
-          >
-            Logout
-          </button>
-        </div>
-      </header>
 
-      <section className="grid-3">
-        <div className="glass-card">
-          <p className="subtle">Journals</p>
-          <h3>{dashboard.stats.journalsCount || 0}</h3>
-        </div>
-        <div className="glass-card">
-          <p className="subtle">Typing Sessions</p>
-          <h3>{dashboard.stats.typingSessionsCount || 0}</h3>
-        </div>
-        <div className="glass-card">
-          <p className="subtle">Average Positivity</p>
-          <h3>{dashboard.stats.avgPositivity || 0}%</h3>
-        </div>
-      </section>
-
-      <form className="glass-card" onSubmit={submitJournal}>
-        <h3>Daily Reflection Journal</h3>
-        <select value={moodTag} onChange={(e) => setMoodTag(e.target.value)}>
-          <option value="neutral">Neutral</option>
-          <option value="focused">Focused</option>
-          <option value="stressed">Stressed</option>
-          <option value="energized">Energized</option>
-        </select>
-        <textarea
-          rows={6}
-          placeholder="Write your reflection, thoughts, and productivity observations..."
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          required
-        />
-        <button className="btn primary" type="submit">
-          Analyze & Save Reflection
+        <button
+          className="btn primary"
+          onClick={() => {
+            logout();
+            navigate("/login");
+          }}
+        >
+          Shutdown
         </button>
-        {status && <p className="subtle">{status}</p>}
-      </form>
+      </motion.div>
 
-      <TypingTracker onSaved={loadDashboard} />
-      <VoiceInsights onSaved={loadDashboard} />
-      <IntelligencePanel reports={reports} predictions={predictions} onRefresh={loadDashboard} />
+      {/* AI STATUS */}
+      <motion.div className="glass-card glow-card">
+        🧠 <span className="subtle">{aiMessages[aiState]}</span>
+      </motion.div>
 
-      <section className="grid-2">
-        <div className="glass-card chart">
-          <h3>Emotional Timeline</h3>
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={dashboard.moodTimeline}>
-              <XAxis dataKey="date" />
-              <YAxis domain={[0, 100]} />
-              <Tooltip />
-              <Line type="monotone" dataKey="positivity" stroke="#F2D7EE" strokeWidth={2} />
-              <Line type="monotone" dataKey="stress" stroke="#A17A79" strokeWidth={2} />
-              <Line type="monotone" dataKey="confidence" stroke="#A5668B" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="glass-card chart">
-          <h3>Typing Trend</h3>
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={dashboard.typingTimeline}>
-              <XAxis dataKey="date" />
-              <YAxis domain={[0, 140]} />
-              <Tooltip />
-              <Line type="monotone" dataKey="speed" stroke="#F2D7EE" strokeWidth={2} />
-              <Line type="monotone" dataKey="hesitation" stroke="#A5668B" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
+      {/* STATS */}
+      <div className="grid-3" style={{ marginTop: 15 }}>
+        {[
+          {
+            label: "Journals",
+            value: dashboard.stats?.journalsCount,
+          },
+          {
+            label: "Typing",
+            value: dashboard.stats?.typingSessionsCount,
+          },
+          {
+            label: "Positivity",
+            value: dashboard.stats?.avgPositivity + "%",
+          },
+        ].map((item, i) => (
+          <motion.div
+            key={i}
+            className="glass-card glow-card"
+            whileHover={{ scale: 1.05 }}
+          >
+            <p className="subtle">{item.label}</p>
+            <h2>{item.value}</h2>
+          </motion.div>
+        ))}
+      </div>
 
-      <div className="glass-card">
-  <h3>🧠 AI Personality Mirror</h3>
+      {/* IDENTITY */}
+      <motion.div className="glass-card glow-card" style={{ marginTop: 15 }}>
+        <p className="badge">IDENTITY ENGINE</p>
+        <h2>{dashboard.identity?.personalityType}</h2>
+        <p className="subtle">
+          {dashboard.identity?.identitySummary}
+        </p>
+      </motion.div>
 
-  <p style={{ whiteSpace: "pre-wrap" }}>
-    {personalitySummary}
-  </p>
+      {/* DIGITAL TWIN */}
+      <motion.div className="glass-card glow-card" style={{ marginTop: 15 }}>
+        <p className="badge">DIGITAL TWIN</p>
+        <p>{dashboard.digitalTwin?.behaviorPattern}</p>
+        <p>{dashboard.digitalTwin?.emotionalStability}</p>
+      </motion.div>
 
-  <hr style={{ margin: "1rem 0" }} />
+      {/* CAREER */}
+      <motion.div className="glass-card glow-card" style={{ marginTop: 15 }}>
+        <p className="badge">CAREER ENGINE</p>
+        <h3>{dashboard.career?.predictedRole}</h3>
+        <p>{dashboard.career?.internshipReadiness}% readiness</p>
+      </motion.div>
 
-  <h4>Reflection Insight</h4>
+      {/* INSIGHT */}
+      <motion.div className="glass-card glow-card" style={{ marginTop: 15 }}>
+        <p className="badge">AI INSIGHT</p>
+        <p>{dashboard.latestInsight}</p>
+      </motion.div>
 
-  <p>{dashboard.latestInsight}</p>
-
-  <p className="subtle">
-    {dashboard.disclaimer}
-  </p>
-</div>
     </div>
   );
 }

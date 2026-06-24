@@ -2,15 +2,22 @@ const jwt = require("jsonwebtoken");
 const { JWT_ACCESS_SECRET } = require("../config/env");
 
 function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-  if (!token) return res.status(401).json({ message: "Missing token" });
-
   try {
-    req.user = jwt.verify(token, JWT_ACCESS_SECRET);
-    return next();
-  } catch {
-    return res.status(401).json({ message: "Invalid or expired token" });
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader?.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    const token = authHeader.split(" ")[1];
+
+    const decoded = jwt.verify(token, JWT_ACCESS_SECRET);
+
+    req.user = decoded;
+
+    next();
+  } catch (err) {
+    return res.status(401).json({ message: "Session expired" });
   }
 }
 

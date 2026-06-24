@@ -2,43 +2,64 @@ const Journal = require("../models/Journal");
 const TypingSession = require("../models/TypingSession");
 
 async function getDashboard(req, res) {
-  const [journals, typing] = await Promise.all([
-    Journal.find({ userId: req.user.sub }).sort({ createdAt: 1 }).limit(100),
-    TypingSession.find({ userId: req.user.sub }).sort({ createdAt: 1 }).limit(100),
-  ]);
+  try {
+    const userId = req.user?.id;
 
-  const moodTimeline = journals.map((j) => ({
-    date: j.createdAt.toISOString().slice(0, 10),
-    positivity: j.analysis?.positivity ?? 0,
-    stress: j.analysis?.stress ?? 0,
-    confidence: j.analysis?.confidence ?? 0,
-  }));
+    if (!userId) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
 
-  const typingTimeline = typing.map((t) => ({
-    date: t.createdAt.toISOString().slice(0, 10),
-    speed: t.typingSpeedCpm,
-    hesitation: t.hesitationScore,
-    pauses: t.pauses,
-  }));
+    const [journals, typing] = await Promise.all([
+      Journal.find({ userId }).sort({ createdAt: 1 }).limit(100),
+      TypingSession.find({ userId }).sort({ createdAt: 1 }).limit(100),
+    ]);
 
-  const latestInsight =
-    journals[journals.length - 1]?.analysis?.insight ||
-    "Add your first journal entry to generate personalized behavioral insight.";
+    const moodTimeline = journals.map((j) => ({
+      date: j.createdAt.toISOString().slice(0, 10),
+      positivity: j.analysis?.positivity || 0,
+      stress: j.analysis?.stress || 0,
+      confidence: j.analysis?.confidence || 0,
+    }));
 
-  return res.json({
-    moodTimeline,
-    typingTimeline,
-    stats: {
+    const typingTimeline = typing.map((t) => ({
+      date: t.createdAt.toISOString().slice(0, 10),
+      speed: t.typingSpeedCpm || 0,
+      hesitation: t.hesitationScore || 0,
+      pauses: t.pauses || 0,
+    }));
+
+    const stats = {
       journalsCount: journals.length,
       typingSessionsCount: typing.length,
       avgPositivity:
         journals.length > 0
-          ? Math.round(journals.reduce((sum, j) => sum + (j.analysis?.positivity || 0), 0) / journals.length)
+          ? Math.round(
+              journals.reduce(
+                (sum, j) => sum + (j.analysis?.positivity || 0),
+                0
+              ) / journals.length
+            )
           : 0,
-    },
-    latestInsight,
-    disclaimer: "Insights are behavioral interpretations and not medical evaluations.",
-  });
+    };
+
+    const latestInsight =
+      journals[journals.length - 1]?.analysis?.insight ||
+      "Start writing journals to generate insights.";
+
+    return res.json({
+      moodTimeline,
+      typingTimeline,
+      stats,
+      latestInsight,
+    });
+
+  } catch (err) {
+    console.error("Dashboard Error:", err);
+    return res.status(500).json({
+      message: "Dashboard failed",
+      error: err.message,
+    });
+  }
 }
 
 module.exports = { getDashboard };

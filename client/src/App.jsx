@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const JournalHistoryPage = lazy(() =>import("./pages/JournalHistoryPage"));
 const ForgotResetPage = lazy(() => import("./pages/ForgotResetPage"));
 
 function App() {
@@ -26,6 +27,14 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+  path="/journals"
+  element={
+    <ProtectedRoute>
+      <JournalHistoryPage />
+    </ProtectedRoute>
+  }
+/>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

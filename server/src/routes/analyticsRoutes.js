@@ -1,8 +1,10 @@
 const express = require("express");
+const router = express.Router();
+
 const { getDashboard } = require("../controllers/analyticsController");
 const { requireAuth } = require("../middleware/authMiddleware");
 
-const router = express.Router();
+// ---------------- ANALYTICS ROUTE ----------------
 router.get("/dashboard", requireAuth, getDashboard);
 
 module.exports = router;
